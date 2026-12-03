@@ -1560,7 +1560,7 @@ const DC_ID="1578106291975487488";
 const DC={};
 try{ Object.assign(DC, JSON.parse(localStorage.getItem("atc24-discord")||"{}")); }catch(e){}
 function dcSave(){ try{ if(DC.user) localStorage.setItem("atc24-discord",JSON.stringify({user:DC.user,roblox:DC.roblox||""})); else localStorage.removeItem("atc24-discord"); }catch(e){} }
-function dcShow(){ const b=$("dcBtn"); if(!b) return; b.querySelector("span").textContent= DC.user ? "Discord: "+DC.user+(DC.roblox?" ("+DC.roblox+")":"")+" · Log out" : "Log in with Discord"; b.title= DC.user ? "Logged in with Discord. Click to log out." : "Log in with Discord to find your plane automatically"; }
+function dcShow(){ const b=$("dcBtn"); if(!b) return; b.querySelector("span").textContent= DC.user ? "Discord: "+DC.user+(DC.roblox?" ("+DC.roblox+")":" (no Roblox linked)")+" · Log out" : "Log in with Discord"; b.title= DC.user ? "Logged in with Discord. Click to log out." : "Log in with Discord to find your plane automatically"; }
 function dcUse(rb){
   rb=String(rb||"").replace(/[^A-Za-z0-9_]/g,""); if(!rb) return;
   $("roblox").value=rb; TRACK.name=rb; saveTrack(); update();
@@ -1585,11 +1585,11 @@ $("dcBtn").onclick=()=>{
     const H={headers:{Authorization:"Bearer "+tok}};
     const [u,c]=await Promise.all([fetch("https://discord.com/api/v10/users/@me",H).then(r=>r.json()), fetch("https://discord.com/api/v10/users/@me/connections",H).then(r=>r.json())]);
     DC.user=(u&&(u.global_name||u.username))||"you";
-    const rb=Array.isArray(c)?c.find(x=>x&&String(x.type).toLowerCase()==="roblox"):null;
+    const rb=Array.isArray(c)?c.find(x=>x&&/roblox/i.test(String(x.type))):null;
     DC.roblox=rb?String(rb.name||""):"";
     dcSave(); dcShow();
     if(DC.roblox){ toast("Logged in as "+DC.user+". Looking for "+DC.roblox+" in the game…"); dcUse(DC.roblox); }
-    else { toast("Logged in, but your Discord has no Roblox account linked. Link it in Discord Settings > Connections, or type your Roblox name."); }
+    else { toast("Logged in, but your Discord has no Roblox account linked. Link it in Discord Settings > Connections, or type your Roblox name."); clearTimeout(toast._t); toast._t=setTimeout(()=>toast(""),9000); try{ console.log("Flight Assist: Discord connections",(c||[]).map(x=>x&&x.type)); }catch(e){} }
   }catch(e){ toast("Couldn't reach Discord. Please try logging in again."); dcShow(); }
 })();
 
