@@ -209,6 +209,9 @@ body.ops .views,body.ops #planView,body.ops #atcView,body.ops #shareBtn,body.ops
 .eof .foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--e-line)}
 .eof .foot .btn{background:var(--e-panel);border-color:var(--e-line);color:var(--e-fg)}
 .eof .foot .btn.primary{background:var(--e-acc);border-color:var(--e-acc);color:#0b1310}
+.eof.livecard{max-width:900px}
+.eof.livecard .top{margin-bottom:12px}
+.eof .tag.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#38bdf8;margin-right:8px;animation:fopulse 1.4s infinite}
 .eofEmpty{border:2px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--muted)}
 .eofEmpty b{display:block;color:var(--fg);font-size:1.1rem;margin-bottom:6px}
 h1 .tw{color:#fff}
@@ -585,7 +588,16 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
         <p class="opsNote" id="opsHistNote">Your reports are kept on this device.</p>
       </div>
     </div>
-    <div id="eofWrap" style="min-width:0"></div>
+    <div style="display:grid;gap:18px;min-width:0">
+      <article class="eof livecard" id="opsLiveCard" hidden>
+        <div class="top"><span class="tag live">Live flight</span><span class="date" id="opsLiveInfo"></span></div>
+        <div class="vis" style="padding:0 16px 16px">
+          <div class="box map"><small id="opsLiveLbl">Flight path so far</small><svg id="opsLiveMap" preserveAspectRatio="xMidYMid slice" viewBox="0 0 2800 2800"></svg></div>
+          <div class="box"><small id="opsLiveAltLbl">Altitude</small><div id="opsLiveAlt"></div></div>
+        </div>
+      </article>
+      <div id="eofWrap" style="min-width:0"></div>
+    </div>
   </section>
 
 
@@ -1777,7 +1789,43 @@ function foRender(){
     const g=document.createElement("span"); g.className="g"; g.textContent=r.score?r.score.g:"";
     const d=document.createElement("span"); d.className="d"; d.textContent=new Date(r.done).toLocaleDateString([], {day:"numeric",month:"short"})+" · "+fmtDur((r.tLand||r.last)-r.tOff)+" · "+(r.score?r.score.land:"");
     b.append(a,g,d); b.onclick=()=>{ FO_VIEW=r; foShowReport(r); foRender(); }; li.append(b); h.append(li); });
+  try{ foLiveDraw(); }catch(e){ console.warn(e); }
   $("opsHistNote").textContent= log.length? "Your last "+Math.min(log.length,30)+" reports are kept on this device." : "No flights yet. Your reports are kept on this device.";
+}
+
+let FO_LM=null;
+function foLiveDraw(){
+  const card=$("opsLiveCard"); if(!card) return;
+  const me=TRACK.on?TRACK.me:null;
+  const show=!!(TRACK.on && FO && FO.pts && FO.pts.length && (FO.tOff || FO.phase==="taxi"));
+  card.hidden=!show; { const em=$("eofWrap").querySelector(".eofEmpty"); if(em) em.hidden=show; } if(!show) return;
+  const svg=$("opsLiveMap");
+  if(!FO_LM){
+    svg.innerHTML="";
+    el("rect",{x:-3000,y:-3000,width:8800,height:8800,fill:"#1d3a5a"},svg);
+    el("image",{href:MAP_IMG,x:0,y:0,width:2800,height:2800},svg);
+    const sh=el("polyline",{fill:"none",stroke:"#0b1310","stroke-linejoin":"round","stroke-linecap":"round",opacity:.6},svg);
+    const ln=el("polyline",{fill:"none",stroke:"#a3e635","stroke-linejoin":"round","stroke-linecap":"round"},svg);
+    const st=el("circle",{fill:"#34d399",stroke:"#0b1310"},svg);
+    const pl=el("g",{},svg); el("path",{d:"M0,-15 L2.4,-9 L2.4,-3 L13,4 L13,7 L2.4,3 L2,10 L6,13 L6,15 L0,13.5 L-6,15 L-6,13 L-2,10 L-2.4,3 L-13,7 L-13,4 L-2.4,-3 L-2.4,-9 Z",fill:"#34d399",stroke:"#0b1310","stroke-width":1.2},pl);
+    FO_LM={sh,ln,st,pl};
+  }
+  const pts=FO.pts.map(q=>gameToMap(q[1],q[2])); const cur=me?gameToMap(me.x,me.y):pts[pts.length-1];
+  const all=pts.concat([cur]);
+  const B=AIRPORTS.find(x=>x[0]===(FO.plan&&FO.plan.arr)); if(B && FO.phase!=="landed") all.push([B[4],B[5]]);
+  let x0=Math.min(...all.map(p=>p[0])), x1=Math.max(...all.map(p=>p[0])), y0=Math.min(...all.map(p=>p[1])), y1=Math.max(...all.map(p=>p[1]));
+  const pad=Math.max(120,(x1-x0)*.12,(y1-y0)*.12); x0-=pad; x1+=pad; y0-=pad; y1+=pad;
+  let w=x1-x0, h=y1-y0; const ar=1.8; if(w/h<ar){ const nw=h*ar; x0-=(nw-w)/2; w=nw; } else { const nh=w/ar; y0-=(nh-h)/2; h=nh; }
+  svg.setAttribute("viewBox",`${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
+  const u=w/520, P=pts.concat([cur]).map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+  FO_LM.sh.setAttribute("points",P); FO_LM.sh.setAttribute("stroke-width",5*u);
+  FO_LM.ln.setAttribute("points",P); FO_LM.ln.setAttribute("stroke-width",2.6*u);
+  FO_LM.st.setAttribute("cx",pts[0][0]); FO_LM.st.setAttribute("cy",pts[0][1]); FO_LM.st.setAttribute("r",5*u); FO_LM.st.setAttribute("stroke-width",1.5*u);
+  FO_LM.pl.setAttribute("transform",`translate(${cur[0].toFixed(1)},${cur[1].toFixed(1)}) rotate(${Math.round(me?me.hdg:0)}) scale(${(u*1.3).toFixed(3)})`);
+  $("opsLiveInfo").textContent=(FO.dep||"???")+" → "+((FO.plan&&FO.plan.arr)||"???")+" · "+FO.cs;
+  $("opsLiveLbl").textContent= B && FO.phase!=="landed" ? "Flight path so far · heading to "+B[2] : "Flight path so far";
+  const ab=$("opsLiveAlt"); ab.innerHTML=""; if(FO.pts.length>1){ ab.append(foAltSvg(Object.assign({},FO,{tLand:FO.tLand||0}))); }
+  $("opsLiveAltLbl").textContent="Altitude"+(FO.tOff?" · peak "+fmtNum(FO.maxAlt)+" ft":"");
 }
 function foShowReport(r){
   const W=$("eofWrap"); W.innerHTML="";
