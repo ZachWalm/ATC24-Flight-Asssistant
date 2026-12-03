@@ -133,6 +133,84 @@ a.btn{text-decoration:none;display:inline-block}
 .rbx .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 #rbxHelp{padding:8px 10px}
 body.copilot #rbxHelp{display:none}
+/* ---- Flight Ops ---- */
+h1.appsw{cursor:pointer;display:inline-flex;align-items:center;gap:0;user-select:none;border-radius:12px;padding:2px 6px 2px 0}
+h1.appsw:hover .swchip,h1.appsw:focus-visible .swchip{background:rgba(255,255,255,.28)}
+h1.appsw:focus-visible{outline:2px solid var(--accent2);outline-offset:4px}
+.swchip{display:inline-flex;align-items:center;gap:6px;margin-left:14px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:600 .78rem var(--f-body);letter-spacing:0;text-shadow:none;position:relative;top:-2px;transition:background .15s}
+.swchip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.ops .views,body.ops #planView,body.ops #atcView,body.ops #shareBtn,body.ops #resetBtn{display:none!important}
+#opsView{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+#opsView[hidden]{display:none}
+@media (max-width:900px){#opsView{grid-template-columns:minmax(0,1fr)}}
+.opsLive .who{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:.92rem;color:var(--muted)}
+.opsLive .who b{color:var(--fg)}
+.phase{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font:700 .8rem var(--f-body);letter-spacing:.06em;text-transform:uppercase;background:var(--field);border:1px solid var(--line);color:var(--muted)}
+.phase i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.phase.on{color:var(--accent);border-color:var(--accent)}
+.phase.air{color:#38bdf8;border-color:#38bdf8}
+.phase.air i,.phase.on i{animation:fopulse 1.4s infinite}
+@keyframes fopulse{50%{opacity:.35}}
+.lstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.lstats div{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.lstats small{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}
+.lstats b{display:block;font:700 1.05rem var(--f-mono,monospace);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opsBtns{display:flex;gap:8px;flex-wrap:wrap}
+.opsNote{color:var(--muted);font-size:.85rem;margin:10px 0 0;line-height:1.45}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.hist button{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);font:inherit;cursor:pointer}
+.hist button[aria-current="true"]{border-color:var(--accent)}
+.hist .r{font-weight:700}
+.hist .g{grid-row:span 2;align-self:center;font:800 1.2rem var(--f-display);color:var(--accent)}
+.hist .d{color:var(--muted);font-size:.8rem}
+/* end of flight card: always the dark cockpit look */
+.eof{--e-bg:#0d1512;--e-panel:#15211c;--e-line:#26382f;--e-fg:#eaf6ef;--e-mut:#8fae9d;--e-acc:#34d399;--e-acc2:#a3e635;--e-sky:#38bdf8;
+  background:radial-gradient(120% 80% at 100% 0%,#173327 0%,var(--e-bg) 55%);color:var(--e-fg);border:1px solid var(--e-line);border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);max-width:760px}
+.eof .top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--e-line);background:rgba(0,0,0,.18)}
+.eof .tag{font:800 .78rem var(--f-body);letter-spacing:.18em;text-transform:uppercase;color:var(--e-acc)}
+.eof .tag.bad{color:#f59e0b}
+.eof .date{color:var(--e-mut);font-size:.82rem}
+.eof .route{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:20px 20px 6px}
+.eof .apt b{display:block;font:800 2rem var(--f-display);letter-spacing:.04em;line-height:1}
+.eof .apt span{display:block;color:var(--e-mut);font-size:.82rem;margin-top:4px}
+.eof .apt.r{text-align:right}
+.eof .mid{text-align:center;color:var(--e-mut);font-size:.78rem;min-width:120px}
+.eof .mid svg{display:block;width:100%;height:22px;margin:4px 0}
+.eof .meta{display:flex;gap:16px;flex-wrap:wrap;padding:8px 20px 14px;color:var(--e-mut);font-size:.85rem}
+.eof .meta b{color:var(--e-fg)}
+.eof .main{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:0 20px 16px}
+@media (max-width:620px){.eof .main{grid-template-columns:minmax(0,1fr)}.eof .apt b{font-size:1.5rem}}
+.eof .score{background:var(--e-panel);border:1px solid var(--e-line);border-radius:14px;padding:14px;text-align:center}
+.eof .score svg{width:140px;height:140px;display:block;margin:0 auto}
+.eof .score .lbl{font:800 1rem var(--f-display);letter-spacing:.06em;margin-top:6px}
+.eof .score .sub2{color:var(--e-mut);font-size:.78rem}
+.eof .ld{margin-top:12px;padding-top:12px;border-top:1px solid var(--e-line)}
+.eof .ld b{display:block;font:800 1.6rem var(--f-mono,monospace);color:var(--e-acc2)}
+.eof .ld small{color:var(--e-mut);font-size:.72rem;text-transform:uppercase;letter-spacing:.1em}
+.eof .grid4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media (max-width:420px){.eof .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.eof .st{background:var(--e-panel);border:1px solid var(--e-line);border-radius:10px;padding:10px 12px;min-width:0}
+.eof .st small{display:block;color:var(--e-mut);font-size:.68rem;text-transform:uppercase;letter-spacing:.1em}
+.eof .st b{display:block;font:700 1.15rem var(--f-mono,monospace);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eof .vis{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px;margin-top:8px}
+@media (max-width:620px){.eof .vis{grid-template-columns:minmax(0,1fr)}}
+.eof .box{background:var(--e-panel);border:1px solid var(--e-line);border-radius:10px;padding:8px;min-width:0}
+.eof .box small{display:block;color:var(--e-mut);font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;margin:0 0 6px 2px}
+.eof .box svg{display:block;width:100%;height:150px;border-radius:6px}
+.eof .chk{list-style:none;margin:0;padding:12px 20px;border-top:1px solid var(--e-line);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:.86rem}
+@media (max-width:520px){.eof .chk{grid-template-columns:minmax(0,1fr)}}
+.eof .chk li{display:flex;justify-content:space-between;gap:8px;color:var(--e-mut)}
+.eof .chk li b{color:var(--e-fg);white-space:nowrap}
+.eof .chk li.ok b{color:var(--e-acc)}
+.eof .chk li.no b{color:#f59e0b}
+.eof .foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:12px 20px 16px;border-top:1px solid var(--e-line)}
+.eof .foot .btn{background:var(--e-panel);border-color:var(--e-line);color:var(--e-fg)}
+.eof .foot .btn.primary{background:var(--e-acc);border-color:var(--e-acc);color:#0b1310}
+.eofEmpty{border:2px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--muted)}
+.eofEmpty b{display:block;color:var(--fg);font-size:1.1rem;margin-bottom:6px}
+h1 .tw{color:#fff}
+h1 .tw span{color:var(--title2,var(--accent2))}
+h1 .swchip span{color:inherit}
 .btn.dc{background:#5865f2;border-color:#5865f2;color:#fff}
 .btn.dc svg{width:16px;height:12px;vertical-align:-1px;margin-right:6px;fill:currentColor}
 body.copilot #dcBtn{display:none}
@@ -331,8 +409,8 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
 <div class="wrap">
   <header>
     <div>
-      <h1><img class="logo" alt="" src="data:image/png;base64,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">Flight <span>Assist</span></h1>
-      <p class="sub">Fill in the plan, check it, then copy it into the game's flight plan.</p>
+      <h1 id="appTitle" class="appsw" role="button" tabindex="0" title="Switch to Flight Ops"><img class="logo" alt="" src="data:image/png;base64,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"><span class="tw">Flight <span>Assist</span></span><span class="swchip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span class="swl">Flight Ops</span></span></h1>
+      <p class="sub" id="appSub">Fill in the plan, check it, then copy it into the game's flight plan.</p>
     </div>
     <div class="hbtns"><button class="btn" id="themeBtn" type="button">Theme: Auto</button> <button class="btn" id="sideBtn" type="button" aria-controls="side">Flight info</button> <button class="btn" id="resetBtn" type="button">Clear form</button> <button class="btn dc" id="dcBtn" type="button" title="Log in with Discord to find your plane automatically"><svg viewBox="0 0 127 96" aria-hidden="true"><path d="M107.7 8.1A105 105 0 0 0 81.5 0a72 72 0 0 0-3.4 6.8 97.7 97.7 0 0 0-29.1 0A72 72 0 0 0 45.6 0a105.9 105.9 0 0 0-26.2 8.1C2.8 32.6-1.7 56.6.5 80.2A105.7 105.7 0 0 0 32.6 96.4a77.7 77.7 0 0 0 6.9-11.1 68.4 68.4 0 0 1-10.9-5.2c.9-.7 1.8-1.4 2.6-2.1a75.6 75.6 0 0 0 64.7 0c.9.7 1.7 1.4 2.6 2.1a68.7 68.7 0 0 1-10.9 5.2 77 77 0 0 0 6.9 11.1 105.3 105.3 0 0 0 32.2-16.2c2.6-27.3-4.5-51.1-18.9-72.1ZM42.5 65.7c-6.3 0-11.4-5.7-11.4-12.8s5-12.8 11.4-12.8 11.5 5.8 11.4 12.8-5 12.8-11.4 12.8Zm42.2 0c-6.2 0-11.4-5.7-11.4-12.8s5-12.8 11.4-12.8 11.5 5.8 11.4 12.8-5 12.8-11.4 12.8Z"/></svg><span>Log in with Discord</span></button> <button class="btn" id="rbxHelp" type="button" title="How to link Roblox to Discord">?</button> <button class="btn primary" id="shareBtn" type="button" title="Copy a link that shows your flight to your copilot">Share with copilot</button></div>
   </header>
@@ -479,6 +557,34 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
       <div class="phr" id="phrases"></div>
     </div>
   </section>
+  <section id="opsView" hidden aria-label="Flight Ops">
+    <div style="display:grid;gap:18px;min-width:0">
+      <div class="panel opsLive">
+        <h2>Current flight</h2>
+        <p class="who" id="opsWho"></p>
+        <span class="phase" id="opsPhase"><i></i><span>Not tracking</span></span>
+        <div class="lstats">
+          <div><small>Callsign</small><b id="opsCs">—</b></div>
+          <div><small>Aircraft</small><b id="opsType">—</b></div>
+          <div><small>Flight time</small><b id="opsTime">—</b></div>
+          <div><small>Distance</small><b id="opsDist">—</b></div>
+          <div><small>Altitude</small><b id="opsAlt">—</b></div>
+          <div><small>Ground speed</small><b id="opsGs">—</b></div>
+          <div><small>From</small><b id="opsDep">—</b></div>
+          <div><small>Top altitude</small><b id="opsMax">—</b></div>
+        </div>
+        <div class="opsBtns"><button class="btn primary" type="button" id="opsTrack">Track my plane</button><button class="btn" type="button" id="opsEnd" disabled>End flight now</button></div>
+        <p class="opsNote" id="opsNote">Flight Ops records your flight while tracking is on. When you land and stop, your end-of-flight report appears here.</p>
+      </div>
+      <div class="panel">
+        <h2>Past flights</h2>
+        <ul class="hist" id="opsHist"></ul>
+        <p class="opsNote" id="opsHistNote">Your reports are kept on this device.</p>
+      </div>
+    </div>
+    <div id="eofWrap" style="min-width:0"></div>
+  </section>
+
 
   <div class="overlay" id="acOverlay" hidden>
     <div class="picker" role="dialog" aria-modal="true" aria-labelledby="acTitle">
@@ -1113,11 +1219,12 @@ async function trackPoll(){
     TRACK.me=null; TRACK.err="Can't reach the live data from here. Open the download file (ATC24-Flight-Planner.html) on your computer to use tracking.";
   }
   TRACK.busy=false; TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive();
+  try{ FO_tick(); }catch(e){ console.warn(e); }
 }
 function setTracking(on){
   TRACK.on=on; clearInterval(TRACK.timer); TRACK.me=null; TRACK.err="";
-  if(on){ TRACK.err="Looking for your plane…"; trackPoll(); TRACK.timer=setInterval(trackPoll,2500); }
-  TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive();
+  if(on){ TRACK.err="Looking for your plane…"; trackPoll(); TRACK.pace=2500; TRACK.timer=setInterval(trackPoll,2500); }
+  TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive(); try{ foRender(); }catch(e){}
 }
 function gameToChart(icao,X,Y){ const k=CAL[icao]; return k ? [k[0]*X+k[1]*Y+k[2], k[3]*X+k[4]*Y+k[5]] : null; }
 function chartNorth(icao){ const k=CAL[icao]; return k ? Math.atan2(-k[1],k[4])*180/Math.PI : 0; } /* degrees the chart is turned */
@@ -1552,7 +1659,200 @@ function renderAtc(){
 }
 function progress(){ const n=radio.done.slice(0,CUR.length).filter(Boolean).length; $("atcBar").style.width=(n/CUR.length*100)+"%"; $("atcProg").textContent=n+" of "+CUR.length+" stages done"; }
 $("atcReset").onclick=()=>{ radio={f:{},done:[]}; saveRadio(); renderAtc(); toast("Ready for a new flight."); };
+/* ---- Flight Ops: records the tracked flight and builds an end-of-flight report ---- */
+const FO_KEY="atc24-ops-cur", FO_LOG="atc24-ops-log";
+let FO=null, FO_VIEW=null, FO_LOST=0;
+try{ FO=JSON.parse(localStorage.getItem(FO_KEY)||"null"); if(FO && Date.now()-(FO.last||0)>45*60000) FO=null; }catch(e){ FO=null; }
+function foLog(){ try{ return JSON.parse(localStorage.getItem(FO_LOG)||"[]"); }catch(e){ return []; } }
+function foSaveCur(){ if(COPILOT) return; try{ if(FO) localStorage.setItem(FO_KEY,JSON.stringify(FO)); else localStorage.removeItem(FO_KEY); }catch(e){} }
+function foApt(x,y){ const [k,d]=nearestApt(x,y); return d<7000?k:""; }
+function aptShort(k){ const a=AIRPORTS.find(x=>x[0]===k); return a?a[2]:""; }
+function fmtDur(ms){ if(!(ms>0)) return "—"; const m=Math.round(ms/60000), h=Math.floor(m/60); return h? h+"h "+String(m%60).padStart(2,"0")+"m" : m+" min"; }
+function fmtNum(n){ return Math.round(n).toLocaleString("en-GB"); }
+function foNew(me){ return {cs:me.cs,type:me.type,start:me.t,last:me.t,phase:me.ground?(me.gs>=3?"taxi":"gate"):"air",dep:me.ground?foApt(me.x,me.y):"",tOff:me.ground?0:me.t,tLand:0,stopT:0,midair:!me.ground,maxAlt:me.alt,maxGs:me.gs,nm:0,fast:0,vs:null,tdGs:0,arr:"",plan:{dep:$("dep").value,arr:$("arr").value,cs:($("callsign").value||"").trim()},pts:[[me.t,Math.round(me.x),Math.round(me.y),me.alt,me.gs,me.ground?1:0]]}; }
+function FO_tick(){
+  const me=TRACK.on?TRACK.me:null, now=Date.now();
+  if(!me){
+    if(FO && TRACK.on){ FO_LOST=FO_LOST||now; const gone=now-FO_LOST;
+      if((FO.phase==="landed" && gone>20000) || (FO.phase==="air" && gone>60000)) foFinish(FO.phase==="air"?"lost":"done"); }
+    foPace(); foRender(); return;
+  }
+  FO_LOST=0;
+  if(FO && FO.cs!==me.cs){ if(FO.tOff) foFinish(FO.phase==="air"?"lost":"done"); else FO=null; }
+  if(!FO){ FO=foNew(me); foSaveCur(); foPace(); foRender(); return; }
+  const p=FO.pts[FO.pts.length-1], dt=(me.t-p[0])/1000;
+  if(dt<0.4) return;
+  if(dt<30) FO.nm+=((me.gs+p[4])/2)*dt/3600;
+  FO.pts.push([me.t,Math.round(me.x),Math.round(me.y),me.alt,me.gs,me.ground?1:0]);
+  if(FO.pts.length>1500) FO.pts=FO.pts.filter((q,i)=>i%2===0||i>FO.pts.length-60);
+  FO.last=me.t; FO.type=me.type||FO.type;
+  if(!me.ground){
+    if(me.alt>FO.maxAlt) FO.maxAlt=me.alt;
+    if(me.gs>FO.maxGs) FO.maxGs=me.gs;
+    if(me.alt<10000 && me.gs>290) FO.fast++;
+  }
+  if(FO.phase==="gate"||FO.phase==="taxi"){
+    if(!me.ground){ FO.phase="air"; FO.tOff=me.t; if(!FO.dep) FO.dep=foApt(p[1],p[2]); }
+    else FO.phase=me.gs>=3?"taxi":"gate";
+    if(FO.phase==="gate" && !FO.tOff){ FO.start=me.t; FO.nm=0; FO.pts=FO.pts.slice(-1); FO.dep=foApt(me.x,me.y)||FO.dep; FO.plan={dep:$("dep").value,arr:$("arr").value,cs:($("callsign").value||"").trim()}; }
+  } else if(FO.phase==="air"){
+    if(me.ground){
+      FO.phase="landed"; FO.tLand=me.t; FO.tdGs=me.gs||p[4]; FO.arr=foApt(me.x,me.y);
+      const air=FO.pts.filter(q=>!q[5]); let vs=null;
+      if(air.length>=2){ const a=air[air.length-2], b=air[air.length-1], d=(b[0]-a[0])/1000; if(d>0.3 && d<9) vs=(a[3]-b[3])/d*60; }
+      if(vs===null || vs<0){ const b=air[air.length-1]; if(b){ const d=(me.t-b[0])/1000; if(d>0.3&&d<9) vs=(b[3]-me.alt)/d*60; } }
+      FO.vs= vs===null ? null : Math.max(0,Math.round(vs));
+    }
+  } else if(FO.phase==="landed"){
+    if(!me.ground){ FO.phase="air"; FO.tLand=0; FO.vs=null; FO.arr=""; FO.go=(FO.go||0)+1; }
+    else if(me.gs<3){ FO.stopT=FO.stopT||me.t; if(me.t-FO.stopT>15000) { foFinish("done"); return; } }
+    else FO.stopT=0;
+  }
+  foSaveCur(); foPace(); foRender();
+}
+function foPace(){ /* check more often near the ground so the landing rate is closer */
+  if(!TRACK.on) return; const me=TRACK.me, want=(FO && FO.phase==="air" && me && me.alt<2500)?1000:2500;
+  if(TRACK.pace!==want){ TRACK.pace=want; clearInterval(TRACK.timer); TRACK.timer=setInterval(trackPoll,want); }
+}
+function foScore(r){
+  const parts=[]; let s=0;
+  const v=r.vs, land= v===null?null : v<=120?["Butter",50]: v<=250?["Smooth",45]: v<=400?["Normal",38]: v<=600?["Firm",28]: v<=900?["Hard",15]:["Very hard",5];
+  if(r.end==="lost"){ parts.push(["Landing","No landing",false,0]); }
+  else if(land){ s+=land[1]; parts.push(["Landing",land[0]+" ("+fmtNum(v)+" fpm)",land[1]>=38,land[1]]); }
+  else { s+=25; parts.push(["Landing","Rate not caught",true,25]); }
+  const onPlan=r.plan&&r.plan.arr&&r.arr===r.plan.arr, atApt=!!r.arr;
+  const ap= onPlan?20: atApt?(r.plan&&r.plan.arr?8:20):0; s+=ap;
+  parts.push(["Arrival", onPlan?"Planned airport": atApt?(r.plan&&r.plan.arr?"Different airport":"At an airport"):"Not at an airport", ap>=20, ap]);
+  const done=r.end==="done"; s+=done?15:0; parts.push(["Flight finished",done?"Landed and stopped":"Lost contact",done,done?15:0]);
+  const sp=r.fast<=1?15: r.fast<=4?8:0; s+=sp; parts.push(["Under 10,000 ft",sp===15?"Kept speed sensible":"Too fast low down",sp===15,sp]);
+  s=Math.max(0,Math.min(100,s));
+  const g= s>=95?"A+": s>=85?"A": s>=70?"B": s>=55?"C": s>=40?"D":"E";
+  return {s,g,land:land?land[0]:(r.end==="lost"?"No landing":"Landed"),parts};
+}
+function foFinish(end){
+  if(!FO) return; const r=FO; FO=null; FO_LOST=0; foSaveCur();
+  if(!r.tOff){ foRender(); return; }
+  r.end=end; r.done=Date.now();
+  const step=Math.max(1,Math.ceil(r.pts.length/400)); r.pts=r.pts.filter((q,i)=>i%step===0||i===r.pts.length-1);
+  r.score=foScore(r); r.id=r.done.toString(36);
+  if(!COPILOT){ const log=foLog(); log.unshift(r); try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,30))); }catch(e){ try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,8))); }catch(_){} } }
+  FO_VIEW=r; foRender(); foShowReport(r);
+  if(document.body.classList.contains("ops")) toast("Flight complete. Your report is ready.");
+  else toast("Flight complete. Open Flight Ops to see your report.");
+}
+function foRender(){
+  if(!$("opsView")) return;
+  const me=TRACK.on?TRACK.me:null, ph=$("opsPhase");
+  const lab= !TRACK.on?"Not tracking": !FO?(me?"Found you":"Looking for your plane"): {gate:"At the gate",taxi:"Taxiing",air:"In the air",landed:"Landed"}[FO.phase];
+  ph.querySelector("span").textContent=lab; ph.className="phase"+(FO&&FO.phase==="air"?" air":TRACK.on?" on":"");
+  const w=$("opsWho"); w.textContent="";
+  const nm=trackName();
+  if(typeof DC!=="undefined" && DC.user){ w.append("Logged in as "); const b=document.createElement("b"); b.textContent=DC.user; w.append(b); if(DC.roblox) w.append(" · Roblox "+DC.roblox); }
+  else if(nm){ w.append("Following Roblox player "); const b=document.createElement("b"); b.textContent=nm; w.append(b); }
+  else w.textContent="Log in with Discord at the top, or type your Roblox name in the flight plan.";
+  const set=(id,v)=>{ $(id).textContent=v; };
+  set("opsCs", FO?FO.cs:(me?me.cs:"—")); set("opsType", FO?(FO.type||"—"):(me?me.type:"—"));
+  set("opsTime", FO&&FO.tOff? fmtDur((FO.tLand||Date.now())-FO.tOff) : "—");
+  set("opsDist", FO? FO.nm.toFixed(FO.nm<10?1:0)+" nm":"—");
+  set("opsAlt", me? (me.ground?"Ground":fmtNum(me.alt)+" ft"):"—"); set("opsGs", me? me.gs+" kt":"—");
+  set("opsDep", FO&&FO.dep? FO.dep : "—"); set("opsMax", FO&&FO.tOff? fmtNum(FO.maxAlt)+" ft":"—");
+  const tb=$("opsTrack"); tb.textContent=TRACK.on?"Stop tracking":"Track my plane"; tb.classList.toggle("primary",!TRACK.on);
+  $("opsEnd").disabled=!(FO&&FO.tOff);
+  $("opsNote").textContent= !TRACK.on ? "Flight Ops records your flight while tracking is on. When you land and stop, your end-of-flight report appears here."
+    : !me ? (TRACK.err||"Looking for your plane…")
+    : FO&&FO.phase==="landed" ? "Nice. Come to a stop and the report appears after 15 seconds."
+    : FO&&FO.phase==="air" ? "Recording. Your report appears after you land and stop."
+    : "Recording starts properly when you take off.";
+  const h=$("opsHist"), log=foLog(); h.innerHTML="";
+  log.forEach(r=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button";
+    if(FO_VIEW&&FO_VIEW.id===r.id) b.setAttribute("aria-current","true");
+    const a=document.createElement("span"); a.className="r"; a.textContent=(r.dep||"???")+" → "+(r.arr||"???")+"  "+r.cs;
+    const g=document.createElement("span"); g.className="g"; g.textContent=r.score?r.score.g:"";
+    const d=document.createElement("span"); d.className="d"; d.textContent=new Date(r.done).toLocaleDateString([], {day:"numeric",month:"short"})+" · "+fmtDur((r.tLand||r.last)-r.tOff)+" · "+(r.score?r.score.land:"");
+    b.append(a,g,d); b.onclick=()=>{ FO_VIEW=r; foShowReport(r); foRender(); }; li.append(b); h.append(li); });
+  $("opsHistNote").textContent= log.length? "Your last "+Math.min(log.length,30)+" reports are kept on this device." : "No flights yet. Your reports are kept on this device.";
+}
+function foShowReport(r){
+  const W=$("eofWrap"); W.innerHTML="";
+  if(!r){ const e=document.createElement("div"); e.className="eofEmpty"; e.innerHTML="<b>No report yet</b>Track your plane and fly. When you land and stop, your end-of-flight report shows up here."; W.append(e); return; }
+  const sc=r.score||foScore(r), card=document.createElement("article"); card.className="eof";
+  const mk=(tag,cls,txt,par)=>{ const x=document.createElement(tag); if(cls) x.className=cls; if(txt!=null) x.textContent=txt; if(par) par.append(x); return x; };
+  const top=mk("div","top",null,card); mk("span","tag"+(r.end==="lost"?" bad":""),r.end==="lost"?"Flight ended":"Flight complete",top);
+  mk("span","date",new Date(r.done).toLocaleString([], {weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}),top);
+  const ro=mk("div","route",null,card);
+  const A=mk("div","apt",null,ro); mk("b",null,r.dep||"???",A); mk("span",null,aptShort(r.dep)||(r.midair?"Started in the air":"Unknown"),A);
+  const M=mk("div","mid",null,ro); mk("div",null,fmtDur((r.tLand||r.last)-r.tOff),M);
+  M.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 120 22" aria-hidden="true"><path d="M4 18 Q60 -6 116 18" fill="none" stroke="#2f4a3d" stroke-width="2" stroke-dasharray="4 4"/><circle cx="4" cy="18" r="3" fill="#34d399"/><circle cx="116" cy="18" r="3" fill="#a3e635"/><path transform="translate(60 6) rotate(90) scale(.55)" fill="#eaf6ef" d="M0,-15 L2.4,-9 L2.4,-3 L13,4 L13,7 L2.4,3 L2,10 L6,13 L6,15 L0,13.5 L-6,15 L-6,13 L-2,10 L-2.4,3 L-13,7 L-13,4 L-2.4,-3 L-2.4,-9 Z"/></svg>');
+  mk("div",null,r.nm.toFixed(r.nm<10?1:0)+" nm",M);
+  const B=mk("div","apt r",null,ro); mk("b",null,r.arr||"???",B); mk("span",null,aptShort(r.arr)||(r.end==="lost"?"No landing":"Off airport"),B);
+  const meta=mk("div","meta",null,card);
+  [["Callsign",r.cs],["Aircraft",r.type||"—"],["Planned",(r.plan&&r.plan.dep||"?")+" → "+(r.plan&&r.plan.arr||"?")]].forEach(([k,v])=>{ const s=mk("span",null,k+" ",meta); mk("b",null,v,s); });
+  const main=mk("div","main",null,card);
+  const S=mk("div","score",null,main);
+  const C=2*Math.PI*58, col= sc.s>=85?"#34d399": sc.s>=70?"#a3e635": sc.s>=55?"#facc15":"#f59e0b";
+  S.insertAdjacentHTML("beforeend",`<svg viewBox="0 0 140 140" role="img" aria-label="Score ${sc.s} out of 100"><circle cx="70" cy="70" r="58" fill="none" stroke="#26382f" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*sc.s/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 70 70)"/><text x="70" y="70" text-anchor="middle" font-family="Outfit,system-ui,sans-serif" font-weight="800" font-size="44" fill="#eaf6ef">${sc.g}</text><text x="70" y="96" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="15" fill="#8fae9d">${sc.s} / 100</text></svg>`);
+  mk("div","lbl",sc.land,S); mk("div","sub2","Flight score",S);
+  const L=mk("div","ld",null,S); mk("b",null,r.vs==null?"—":"-"+fmtNum(r.vs),L); mk("small",null,"Landing rate, fpm",L);
+  const R=mk("div",null,null,main); const g4=mk("div","grid4",null,R);
+  [["Flight time",fmtDur((r.tLand||r.last)-r.tOff)],["Block time",fmtDur(r.last-r.start)],["Distance",r.nm.toFixed(r.nm<10?1:0)+" nm"],
+   ["Top altitude",fmtNum(r.maxAlt)+" ft"],["Top speed",fmtNum(r.maxGs)+" kt"],["Touchdown",r.tLand?fmtNum(r.tdGs)+" kt":"—"]].forEach(([k,v])=>{ const d=mk("div","st",null,g4); mk("small",null,k,d); mk("b",null,v,d); });
+  const vis=mk("div","vis",null,R);
+  const b1=mk("div","box",null,vis); mk("small",null,"Flight path",b1); b1.append(foPathSvg(r));
+  const b2=mk("div","box",null,vis); mk("small",null,"Altitude · peak "+fmtNum(r.maxAlt)+" ft",b2); b2.append(foAltSvg(r));
+  const ul=mk("ul","chk",null,card); sc.parts.forEach(([k,v,ok,pts])=>{ const li=mk("li",ok?"ok":"no",null,ul); mk("span",null,k,li); mk("b",null,v+" · +"+pts,li); });
+  const ft=mk("div","foot",null,card);
+  const del=mk("button","btn","Delete",ft); del.type="button"; del.onclick=()=>{ const log=foLog().filter(x=>x.id!==r.id); try{ localStorage.setItem(FO_LOG,JSON.stringify(log)); }catch(e){} FO_VIEW=log[0]||null; foShowReport(FO_VIEW); foRender(); };
+  const cp=mk("button","btn primary","Copy report for Discord",ft); cp.type="button";
+  cp.onclick=()=>copy(["**Flight Ops report** "+(r.cs||""),
+    (r.dep||"???")+" → "+(r.arr||"???")+" · "+(r.type||""),
+    "Score "+sc.g+" ("+sc.s+"/100) · "+sc.land+(r.vs!=null?" landing, -"+fmtNum(r.vs)+" fpm":""),
+    "Flight time "+fmtDur((r.tLand||r.last)-r.tOff)+" · "+r.nm.toFixed(1)+" nm · top "+fmtNum(r.maxAlt)+" ft · "+fmtNum(r.maxGs)+" kt"].join("\n"),"Report copied. Paste it in Discord.");
+  W.append(card);
+}
+function foPathSvg(r){
+  const svg=document.createElementNS(NS,"svg"), pts=r.pts.map(q=>gameToMap(q[1],q[2]));
+  let x0=Math.min(...pts.map(p=>p[0])), x1=Math.max(...pts.map(p=>p[0])), y0=Math.min(...pts.map(p=>p[1])), y1=Math.max(...pts.map(p=>p[1]));
+  const pad=Math.max(60,(x1-x0)*.15,(y1-y0)*.15); x0-=pad; x1+=pad; y0-=pad; y1+=pad;
+  let w=x1-x0, h=y1-y0; const ar=1.6; if(w/h<ar){ const nw=h*ar; x0-=(nw-w)/2; w=nw; } else { const nh=w/ar; y0-=(nh-h)/2; h=nh; }
+  svg.setAttribute("viewBox",`${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`); svg.setAttribute("preserveAspectRatio","xMidYMid slice");
+  el("rect",{x:x0,y:y0,width:w,height:h,fill:"#1d3a5a"},svg);
+  el("image",{href:MAP_IMG,x:0,y:0,width:2800,height:2800},svg);
+  const u=w/300;
+  el("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"#0b1310","stroke-width":5*u,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.6},svg);
+  el("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"#a3e635","stroke-width":2.6*u,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+  const a=pts[0], b=pts[pts.length-1];
+  el("circle",{cx:a[0],cy:a[1],r:5*u,fill:"#34d399",stroke:"#0b1310","stroke-width":1.5*u},svg);
+  el("circle",{cx:b[0],cy:b[1],r:5*u,fill:"#fff",stroke:"#0b1310","stroke-width":1.5*u},svg);
+  return svg;
+}
+function foAltSvg(r){
+  const svg=document.createElementNS(NS,"svg"); svg.setAttribute("viewBox","0 0 300 150"); svg.setAttribute("preserveAspectRatio","none");
+  const t0=r.pts[0][0], t1=r.pts[r.pts.length-1][0]||t0+1, top=Math.max(1000,Math.ceil(r.maxAlt/1000)*1000);
+  const X=t=>4+(t-t0)/Math.max(1,t1-t0)*292, Y=a=>140-Math.max(0,a)/top*124;
+  el("rect",{x:0,y:0,width:300,height:150,fill:"#101b16"},svg);
+  [0.5,1].forEach(f=>{ el("line",{x1:0,x2:300,y1:Y(top*f),y2:Y(top*f),stroke:"#26382f","stroke-dasharray":"3 4","vector-effect":"non-scaling-stroke"},svg); });
+  const line=r.pts.map(q=>X(q[0]).toFixed(1)+","+Y(q[3]).toFixed(1)).join(" ");
+  el("polygon",{points:X(t0)+",140 "+line+" "+X(t1)+",140",fill:"rgba(56,189,248,.18)"},svg);
+  el("polyline",{points:line,fill:"none",stroke:"#38bdf8","stroke-width":2,"vector-effect":"non-scaling-stroke"},svg);
+  if(r.tLand){ const x=X(r.tLand); el("line",{x1:x,x2:x,y1:16,y2:140,stroke:"#a3e635","stroke-width":1,"stroke-dasharray":"2 3"},svg); }
+  return svg;
+}
+$("opsTrack").onclick=()=>setTracking(!TRACK.on);
+$("opsEnd").onclick=()=>{ if(FO&&FO.tOff) foFinish(FO.phase==="air"?"lost":"done"); };
+/* the title switches between the two apps */
+function setApp(ops){
+  document.body.classList.toggle("ops",ops); $("opsView").hidden=!ops;
+  const h=$("appTitle"); h.querySelector(".tw").innerHTML= ops? "Flight <span>Ops</span>" : "Flight <span>Assist</span>";
+  h.querySelector(".swl").textContent= ops? "Flight Assist" : "Flight Ops";
+  h.title= ops? "Switch to Flight Assist" : "Switch to Flight Ops";
+  $("appSub").textContent= ops? "Your flights, recorded live from the game, with a report when you land." : "Fill in the plan, check it, then copy it into the game's flight plan.";
+  document.title= ops? "Flight Ops · Flight Assist" : "Flight Assist";
+  if(ops){ foRender(); foShowReport(FO_VIEW||foLog()[0]||null); }
+}
+$("appTitle").addEventListener("click",()=>{ location.hash=document.body.classList.contains("ops")?"#plan":"#ops"; });
+$("appTitle").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("appTitle").click(); } });
 function route(){
+  const ops=location.hash==="#ops"; setApp(ops); if(ops) return;
   const atc=location.hash==="#atc";
   $("planView").hidden=atc; $("atcView").hidden=!atc;
   $("navPlan").toggleAttribute("aria-current",!atc); $("navAtc").toggleAttribute("aria-current",atc);
@@ -1604,7 +1904,7 @@ function dcUse(rb){
 $("dcBtn").onclick=()=>{
   if(DC.user){ DC.user=""; DC.roblox=""; dcSave(); dcShow(); toast("Logged out of Discord."); return; }
   const st=Math.random().toString(36).slice(2)+Date.now().toString(36);
-  try{ sessionStorage.setItem("atc24-dc-state",st); }catch(e){}
+  try{ sessionStorage.setItem("atc24-dc-state",st); sessionStorage.setItem("atc24-dc-ops",document.body.classList.contains("ops")?"1":""); }catch(e){}
   location.href="https://discord.com/oauth2/authorize?client_id="+DC_ID+"&response_type=token&redirect_uri="+encodeURIComponent(SITE)+"&scope="+encodeURIComponent("identify connections")+"&state="+st+"&prompt=none";
 };
 
@@ -1618,7 +1918,7 @@ $("rbxLogin").onclick=()=>{ DC.user=""; DC.roblox=""; dcSave(); $("dcBtn").click
   if(COPILOT) return;
   const h=new URLSearchParams(location.hash.slice(1));
   const tok=h.get("access_token"), err=h.get("error");
-  if(tok||err){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+  if(tok||err){ let o=""; try{ o=sessionStorage.getItem("atc24-dc-ops")||""; sessionStorage.removeItem("atc24-dc-ops"); }catch(e){} try{ history.replaceState(null,"",location.pathname+location.search+(o?"#ops":"")); }catch(e){} if(o) route(); }
   if(err){ toast("Discord login was cancelled."); dcShow(); return; }
   if(!tok){ dcShow(); if(DC.roblox) dcUse(DC.roblox); return; }
   let want=""; try{ want=sessionStorage.getItem("atc24-dc-state")||""; sessionStorage.removeItem("atc24-dc-state"); }catch(e){}
