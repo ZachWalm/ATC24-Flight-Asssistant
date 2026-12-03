@@ -1705,6 +1705,7 @@ function renderAtc(){
   Object.entries(DEFAULT_FREQ).forEach(([k,v])=>{ if(radio.f["freq_"+k]==null) radio.f["freq_"+k]=v; });
   CUR=buildSteps();
   const secs=sectorsOnRoute(); { const d=document.createElement("div"); d.innerHTML="<span>Sectors</span> "; d.append(secs.join(" → ")||"—"); $("atcSum").append(d); }
+  [["dep","Departure ATIS"],["arr","Arrival ATIS"]].forEach(([id,lab])=>{ const X=typeof ATIS!=="undefined"&&ATIS[$(id).value]; if(!X) return; const d=document.createElement("div"); d.innerHTML="<span></span> "; d.firstChild.textContent=lab; d.append($(id).value+" info "+(X.letter||"?")+(X.dep?" · dep rwy "+X.dep:"")+(X.arr?" · arr rwy "+X.arr:"")+(X.wind?" · wind "+X.wind:"")); d.title=X.lines.join("\n"); $("atcSum").append(d); });
   const ol=$("atcSteps"); ol.innerHTML=""; TAXI_REDRAW=[]; TRACK_DRAW=[];
   CUR.forEach((s,i)=>{
     const li=document.createElement("li"); li.className="step"+(radio.done[i]?" done":"");
@@ -1731,7 +1732,34 @@ function renderAtc(){
   progress();
 }
 function progress(){ const n=radio.done.slice(0,CUR.length).filter(Boolean).length; $("atcBar").style.width=(n/CUR.length*100)+"%"; $("atcProg").textContent=n+" of "+CUR.length+" stages done"; }
-$("atcReset").onclick=()=>{ radio={f:{},done:[]}; saveRadio(); renderAtc(); toast("Ready for a new flight."); };
+$("atcReset").onclick=()=>{ radio={f:{},done:[]}; saveRadio(); atisFill(true); renderAtc(); toast("Ready for a new flight."); };
+/* live ATIS from the game: fills ATIS letter, runways and landing wind, unless you typed your own */
+let ATIS={};
+async function atisLoad(){
+  try{
+    const r=await fetch("https://ws.awdevsoftware.org/atis",{cache:"no-store"}); if(!r.ok) return;
+    const a=await r.json(); const out={};
+    (Array.isArray(a)?a:[]).forEach(x=>{ if(!x||!x.airport) return; const L=(x.lines&&x.lines.length?x.lines:String(x.content||"").split("\n")).map(String);
+      const rw=L.join(" ").match(/DEP RWY (\w+)\s+ARR RWY (\w+)/i), wd=L.join(" ").match(/\b(\d{3}|VRB)\/(\d{2,3})(G\d+)?\b/);
+      out[x.airport]={letter:String(x.letter||"").toUpperCase().slice(0,1),dep:rw?rw[1]:"",arr:rw?rw[2]:"",wind:wd?wd[0]:"",lines:L.slice(0,6)}; });
+    ATIS=out; atisFill();
+  }catch(e){}
+}
+function atisFill(quiet){
+  if(typeof COPILOT!=="undefined" && COPILOT) return;
+  const D=ATIS[$("dep").value], A=ATIS[$("arr").value]; if(!D && !A) return;
+  const auto=radio.auto||(radio.auto={}); let ch=false;
+  const set=(k,v)=>{ if(!v) return; const cur=radio.f[k]; if(!cur || cur===auto[k]){ if(cur!==v){ radio.f[k]=v; ch=true; } auto[k]=v; } };
+  if(D){ set("atis",D.letter); set("rwy",D.dep); }
+  if(A){ set("atis2",A.letter); set("arwy",A.arr); set("wind2",A.wind); }
+  if(!ch) return;
+  saveRadio();
+  const typing=document.activeElement && document.activeElement.closest && document.activeElement.closest("#atcView");
+  if(!$("atcView").hidden && !typing) renderAtc();
+  else if(!quiet && !$("atcView").hidden) toast("New ATIS. It shows when you leave the box you're typing in.");
+}
+["dep","arr"].forEach(id=>$(id).addEventListener("change",()=>setTimeout(()=>atisFill(true),0)));
+atisLoad(); setInterval(atisLoad,60000);
 /* ---- Flight Ops: records the tracked flight and builds an end-of-flight report ---- */
 const FO_KEY="atc24-ops-cur", FO_LOG="atc24-ops-log";
 let FO=null, FO_VIEW=null, FO_LOST=0;
