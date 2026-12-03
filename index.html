@@ -72,6 +72,7 @@
 .hbtns{display:flex;gap:8px;flex-wrap:wrap}
 .cpbar{position:sticky;top:0;z-index:40;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 16px;background:var(--accent2);color:#0b1310;font-weight:600}
 .cpbar .btn{padding:4px 10px}
+.cplive{font-weight:500;opacity:.85;font-size:.88em}
 body.copilot #shareBtn{display:none}
 body.copilot .side{top:48px;height:calc(100dvh - 48px)}
 .cpbar{min-height:48px;box-sizing:border-box}
@@ -938,7 +939,7 @@ function load(p){
   if(p.level) $("level").value=p.level; update();
 }
 let COPILOT=false;
-function saveDraft(){ if(COPILOT) return; const o=store(); o.draft=snapshot(); persist(o); }
+function saveDraft(){ if(COPILOT) return; const o=store(); o.draft=snapshot(); persist(o); if(typeof livePush==="function") livePush(); }
 function renderSaved(){
   const list=store().saved||[]; $("savedBox").hidden=!list.length; const ul=$("savedList"); ul.innerHTML="";
   list.forEach((p,i)=>{
@@ -1086,7 +1087,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !$("acOverlay").
 const RKEY="atc24-radio";
 let radio={f:{},done:[]};
 try{ radio=Object.assign(radio, JSON.parse(localStorage.getItem(RKEY))||{}); }catch{}
-function saveRadio(){ if(typeof COPILOT!=="undefined"&&COPILOT) return; try{ localStorage.setItem(RKEY, JSON.stringify(radio)); }catch{} }
+function saveRadio(){ if(typeof COPILOT!=="undefined"&&COPILOT) return; try{ localStorage.setItem(RKEY, JSON.stringify(radio)); }catch{} if(typeof livePush==="function") livePush(); }
 function stations(){
   const d=$("dep").value, a=$("arr").value, df=APT_FREQ[d]||{}, af=APT_FREQ[a]||{};
   const dn=aptName(d)||"(departure)", an=aptName(a)||"(arrival)", secs=sectorsOnRoute();
@@ -1876,21 +1877,63 @@ const b64e=t=>btoa(unescape(encodeURIComponent(t))).replace(/\+/g,"-").replace(/
 const b64d=t=>decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/"))));
 $("shareBtn").onclick=()=>{
   const base=(/^https?:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))?location.origin+location.pathname:SITE;
-  const pay={v:1,p:snapshot(),r:radio.f,n:trackName(),s:TRACK.server};
+  const pay={v:1,p:snapshot(),r:radio.f,d:radio.done,n:trackName(),s:TRACK.server,l:liveId()};
   const url=base+"?copilot="+b64e(JSON.stringify(pay));
-  copy(url,"Copilot link copied. Paste it to your copilot in Discord. Share again if you change the plan.");
+  try{ localStorage.setItem("atc24-live-on","1"); }catch(e){}
+  LIVE_ON=true; LIVE_LAST=""; livePush(true);
+  copy(url,"Copilot link copied. Paste it to your copilot in Discord. Anything you change now shows up for them live.");
 };
+/* live copilot sync: the pilot posts the plan to a private random channel on ntfy.sh, the copilot listens to it */
+var LIVE_HOST="https://ntfy.sh/";
+var LIVE_ON=false, LIVE_T=0, LIVE_LAST="";
+try{ LIVE_ON=localStorage.getItem("atc24-live-on")==="1"; }catch(e){}
+function liveId(){ let id=""; try{ id=localStorage.getItem("atc24-live-id")||""; }catch(e){} if(!/^fa-[a-z0-9]{24}$/.test(id)){ const a=new Uint8Array(24); crypto.getRandomValues(a); id="fa-"+[...a].map(x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join(""); try{ localStorage.setItem("atc24-live-id",id); }catch(e){} } return id; }
+function livePush(now){
+  if(COPILOT||!LIVE_ON) return; clearTimeout(LIVE_T);
+  LIVE_T=setTimeout(()=>{
+    const body=JSON.stringify({v:1,p:snapshot(),r:radio.f,d:radio.done,n:trackName(),s:TRACK.server,view:location.hash==="#atc"?"atc":"plan",t:Date.now()});
+    const key=body.replace(/"t":\d+/,""); if(key===LIVE_LAST) return; LIVE_LAST=key;
+    if(body.length>3900) return;
+    fetch(LIVE_HOST+liveId(),{method:"POST",body}).catch(()=>{});
+  }, now?50:1500);
+}
+window.addEventListener("hashchange",()=>livePush());
+function liveApply(m){
+  if(!m||m.v!==1) return;
+  const typing=document.activeElement && document.activeElement.closest && document.activeElement.closest("#atcView,#form");
+  load(m.p||{}); radio={f:Object.assign({},m.r||{}),done:Array.isArray(m.d)?m.d.slice():[]};
+  const nn=String(m.n||"").replace(/[^A-Za-z0-9_]/g,""); if(nn && nn!==TRACK.name){ TRACK.name=nn; if(TRACK.on) trackPoll(); }
+  if(m.s && m.s!==TRACK.server){ TRACK.server=m.s; if(TRACK.on) trackPoll(); }
+  if(!typing && !$("atcView").hidden) renderAtc();
+  if(m.view && !document.body.classList.contains("ops")){ const h=m.view==="atc"?"#atc":"#plan"; if(location.hash!==h && !(h==="#plan"&&location.hash==="")) location.hash=h; }
+  updateSide(); drawLive();
+}
+function liveListen(id,lv,cs){
+  let last=0, seen=0;
+  const tick=()=>{ if(!last) return; const s=Math.round((Date.now()-last)/1000); lv.textContent="Live with the pilot · updated "+(s<5?"just now":s<60?s+"s ago":Math.round(s/60)+" min ago"); };
+  setInterval(tick,5000);
+  const onMsg=raw=>{ try{ const e=JSON.parse(raw); if(e.event!=="message") return; const m=JSON.parse(e.message); if(!(m.t>seen)) return; seen=m.t; last=Date.now(); liveApply(m); tick(); }catch(err){} };
+  fetch(LIVE_HOST+id+"/json?poll=1&since=12h").then(r=>r.text()).then(t=>{ t.trim().split("\n").filter(Boolean).forEach(onMsg); }).catch(()=>{});
+  try{
+    const es=new EventSource(LIVE_HOST+id+"/sse");
+    es.onmessage=ev=>onMsg(ev.data);
+    es.onopen=()=>{ if(!last) lv.textContent="Live with the pilot · waiting for changes"; };
+    es.onerror=()=>{ if(last) tick(); else lv.textContent="Connecting to the pilot…"; };
+  }catch(e){ lv.textContent="Live updates aren't available here."; }
+}
 (function(){
   const q=new URLSearchParams(location.search).get("copilot"); if(!q) return;
   let pay; try{ pay=JSON.parse(b64d(q)); }catch(e){ toast("That copilot link is broken. Ask the pilot to share it again."); return; }
   COPILOT=true; document.body.classList.add("copilot");
-  load(pay.p||{}); radio={f:Object.assign({},pay.r||{}),done:[]};
+  load(pay.p||{}); radio={f:Object.assign({},pay.r||{}),done:Array.isArray(pay.d)?pay.d.slice():[]};
   if(pay.s) TRACK.server=pay.s; TRACK.name=(pay.n||"").replace(/[^A-Za-z0-9_]/g,"");
   const cs=(pay.p&&(pay.p.callsign||pay.p.incs))||"the pilot";
   const bar=document.createElement("div"); bar.className="cpbar";
   const t=document.createElement("span"); t.textContent="Copilot view: you're following "+cs+(TRACK.name?" ("+TRACK.name+")":"")+". Nothing you change here is saved.";
   const a=document.createElement("a"); a.href=location.pathname; a.textContent="Back to my own plan"; a.className="btn";
-  bar.append(t,a); document.body.prepend(bar);
+  const lv=document.createElement("span"); lv.className="cplive"; lv.textContent=pay.l?"Connecting to the pilot…":"";
+  bar.append(t,lv,a); document.body.prepend(bar);
+  if(pay.l && /^fa-[a-z0-9]{24}$/.test(pay.l)) liveListen(pay.l,lv,cs);
   if(TRACK.name||cs) setTimeout(()=>{ try{ setTracking(true); }catch(e){} },300);
 })();
 
