@@ -219,6 +219,31 @@ body.ops .views,body.ops #planView,body.ops #atcView,body.ops #shareBtn,body.ops
 .zctl button{width:34px;height:34px;border-radius:8px;border:1px solid #26382f;background:rgba(13,21,18,.88);color:#eaf6ef;font:700 1.05rem var(--f-body);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .zctl button:hover{border-color:#34d399}
 .zctl button.fit{font-size:.7rem}
+#landFx{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:90;width:min(440px,calc(100vw - 32px));pointer-events:auto;cursor:pointer}
+#landFx[hidden]{display:none}
+#landFx .lc{--c:#34d399;background:radial-gradient(120% 90% at 50% 0%,#173327,#0d1512 70%);border:1px solid #26382f;border-radius:18px;padding:16px 20px 18px;color:#eaf6ef;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.5);animation:lfIn .45s cubic-bezier(.2,1.4,.4,1) both;overflow:hidden;position:relative}
+#landFx.out .lc{animation:lfOut .4s ease-in both}
+@keyframes lfIn{from{opacity:0;transform:translateY(-30px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes lfOut{to{opacity:0;transform:translateY(-20px) scale(.95)}}
+#landFx .scene{position:relative;height:70px;margin:0 auto 6px;max-width:300px}
+#landFx .rwy{position:absolute;left:0;right:0;bottom:12px;height:8px;border-radius:3px;background:#2a3a32;overflow:hidden}
+#landFx .rwy::after{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:repeating-linear-gradient(90deg,#eaf6ef 0 14px,transparent 14px 28px);opacity:.7}
+#landFx .pl{position:absolute;left:8%;bottom:9px;width:46px;height:46px;animation:lfPlane 1.1s cubic-bezier(.3,.7,.4,1) both}
+#landFx .pl svg{width:100%;height:100%;fill:#eaf6ef;transform:rotate(90deg)}
+@keyframes lfPlane{from{transform:translate(-40px,-48px) rotate(-8deg)}70%{transform:translate(90px,0) rotate(-2deg)}to{transform:translate(150px,0)}}
+#landFx .puff{position:absolute;left:calc(8% + 100px);bottom:14px;width:10px;height:10px;border-radius:50%;background:#cfe3d8;opacity:0;animation:lfPuff .9s .75s ease-out both}
+#landFx .puff.b{left:calc(8% + 112px);animation-delay:.8s}
+@keyframes lfPuff{0%{opacity:.8;transform:scale(.4)}100%{opacity:0;transform:translate(-26px,-10px) scale(2.6)}}
+#landFx .tag{font:800 .72rem var(--f-body);letter-spacing:.2em;text-transform:uppercase;color:#8fae9d}
+#landFx .rate{font:800 2.4rem var(--f-display);color:var(--c);letter-spacing:.03em;line-height:1.1;margin-top:2px;animation:lfPop .5s .9s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes lfPop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+#landFx .fpm{font:700 1.3rem var(--f-mono);margin-top:4px}
+#landFx .fpm small{font-size:.75rem;color:#8fae9d;margin-left:6px}
+#landFx .bar{height:6px;border-radius:3px;background:#26382f;margin:12px auto 0;max-width:300px;overflow:hidden}
+#landFx .bar i{display:block;height:100%;background:var(--c);width:0;transition:width 1.2s .9s cubic-bezier(.2,.8,.2,1)}
+#landFx .spark{position:absolute;width:6px;height:6px;border-radius:2px;background:var(--c);top:50%;left:50%;opacity:0;animation:lfSpark 1.1s 1s ease-out both}
+@keyframes lfSpark{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(200deg)}}
+@media (prefers-reduced-motion:reduce){#landFx *{animation:none!important;transition:none!important}#landFx .bar i{width:var(--w)!important}}
 .eofEmpty{border:2px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--muted)}
 .eofEmpty b{display:block;color:var(--fg);font-size:1.1rem;margin-bottom:6px}
 h1 .tw{color:#fff}
@@ -387,6 +412,7 @@ footer{margin-top:22px;color:var(--muted);font-size:.78rem}
     <dl id="sideLive"></dl>
   </div>
 </aside>
+<div id="landFx" hidden role="status" aria-live="polite"></div>
 <div id="rbxWrap" class="rbx" hidden role="dialog" aria-modal="true" aria-labelledby="rbxTitle"><div class="card">
 <h2 id="rbxTitle">How to link Roblox to Discord</h2>
 <p class="sub">Flight Assist finds your plane using the Roblox account linked to your Discord. You only need to do this once.</p>
@@ -1248,6 +1274,7 @@ async function trackPoll(){
   try{ FO_tick(); }catch(e){ console.warn(e); }
 }
 function setTracking(on){
+  if(!on && typeof FO!=="undefined" && FO && FO.phase==="landed"){ try{ foFinish("done"); }catch(e){} }
   TRACK.on=on; clearInterval(TRACK.timer); TRACK.me=null; TRACK.err="";
   if(on){ TRACK.err="Looking for your plane…"; trackPoll(); TRACK.pace=2500; TRACK.timer=setInterval(trackPoll,2500); }
   TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive(); try{ foRender(); }catch(e){}
@@ -1700,7 +1727,7 @@ function FO_tick(){
   const me=TRACK.on?TRACK.me:null, now=Date.now();
   if(!me){
     if(FO && TRACK.on){ FO_LOST=FO_LOST||now; const gone=now-FO_LOST;
-      if((FO.phase==="landed" && gone>20000) || (FO.phase==="air" && gone>60000)) foFinish(FO.phase==="air"?"lost":"done"); }
+      if((FO.phase==="landed" && gone>6000) || (FO.phase==="air" && gone>60000)) foFinish(FO.phase==="air"?"lost":"done"); }
     foPace(); foRender(); return;
   }
   FO_LOST=0;
@@ -1724,10 +1751,14 @@ function FO_tick(){
   } else if(FO.phase==="air"){
     if(me.ground){
       FO.phase="landed"; FO.tLand=me.t; FO.tdGs=me.gs||p[4]; FO.arr=foApt(me.x,me.y);
-      const air=FO.pts.filter(q=>!q[5]); let vs=null;
-      if(air.length>=2){ const a=air[air.length-2], b=air[air.length-1], d=(b[0]-a[0])/1000; if(d>0.3 && d<9) vs=(a[3]-b[3])/d*60; }
-      if(vs===null || vs<0){ const b=air[air.length-1]; if(b){ const d=(me.t-b[0])/1000; if(d>0.3&&d<9) vs=(b[3]-me.alt)/d*60; } }
+      /* landing rate: descent trend over the last airborne samples (skips repeated, stale samples from the live feed) */
+      let air=FO.pts.filter(q=>!q[5] && me.t-q[0]<=25000), vs=null;
+      air=air.filter((q,k)=>k===0 || q[1]!==air[k-1][1] || q[2]!==air[k-1][2] || q[3]!==air[k-1][3]);
+      const tail=air.slice(-6).filter(q=>air[air.length-1][0]-q[0]<=15000);
+      if(tail.length>=2){ const n=tail.length, mt=tail.reduce((a,q)=>a+q[0],0)/n, ma=tail.reduce((a,q)=>a+q[3],0)/n; let num=0,den=0; tail.forEach(q=>{ num+=(q[0]-mt)*(q[3]-ma); den+=(q[0]-mt)**2; }); if(den>0) vs=-num/den*60000; }
+      if((vs===null || vs<=0) && air.length){ const b=air[air.length-1], d=(me.t-b[0])/1000; if(d>0.3 && d<30) vs=(b[3]-me.alt)/d*60; }
       FO.vs= vs===null ? null : Math.max(0,Math.round(vs));
+      try{ landFx(FO.vs, aptShort(FO.arr)||FO.arr); }catch(e){}
     }
   } else if(FO.phase==="landed"){
     if(!me.ground){ FO.phase="air"; FO.tLand=0; FO.vs=null; FO.arr=""; FO.go=(FO.go||0)+1; }
@@ -1739,6 +1770,25 @@ function FO_tick(){
 function foPace(){ /* check more often near the ground so the landing rate is closer */
   if(!TRACK.on) return; const me=TRACK.me, want=(FO && FO.phase==="air" && me && me.alt<2500)?1000:2500;
   if(TRACK.pace!==want){ TRACK.pace=want; clearInterval(TRACK.timer); TRACK.timer=setInterval(trackPoll,want); }
+}
+
+function landLabel(v){ return v==null?["Landed","#34d399"]: v<=120?["Butter!","#a3e635"]: v<=250?["Smooth","#34d399"]: v<=400?["Normal","#5eead4"]: v<=600?["Firm","#facc15"]: v<=900?["Hard","#f59e0b"]:["Very hard","#ef4444"]; }
+function landFx(v,apt){
+  const w=$("landFx"); if(!w) return; const [lab,col]=landLabel(v);
+  w.className=""; w.hidden=false; w.innerHTML="";
+  const c=document.createElement("div"); c.className="lc"; c.style.setProperty("--c",col);
+  c.innerHTML='<div class="tag"></div><div class="scene"><div class="rwy"></div><span class="puff"></span><span class="puff b"></span><div class="pl"><svg viewBox="-16 -16 32 32"><path d="M0,-15 L2.4,-9 L2.4,-3 L13,4 L13,7 L2.4,3 L2,10 L6,13 L6,15 L0,13.5 L-6,15 L-6,13 L-2,10 L-2.4,3 L-13,7 L-13,4 L-2.4,-3 L-2.4,-9 Z"/></svg></div></div><div class="rate"></div><div class="fpm"><span class="n">0</span><small>fpm landing rate</small></div><div class="bar"><i></i></div>';
+  c.querySelector(".tag").textContent="Touchdown"+(apt?" · "+apt:"");
+  c.querySelector(".rate").textContent=lab;
+  if(v==null) c.querySelector(".fpm").textContent="Landing rate not caught";
+  const good=v==null?0.6:Math.max(0.05,Math.min(1,1-(v-60)/900));
+  c.querySelector(".bar i").style.setProperty("--w",(good*100)+"%");
+  if(v!=null && v<=250) for(let i=0;i<16;i++){ const sp=document.createElement("span"); sp.className="spark"; const a=Math.random()*Math.PI*2, d=90+Math.random()*90; sp.style.setProperty("--x",Math.cos(a)*d+"px"); sp.style.setProperty("--y",Math.sin(a)*d*0.6+"px"); sp.style.animationDelay=(0.95+Math.random()*0.2)+"s"; c.append(sp); }
+  w.append(c);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ c.querySelector(".bar i").style.width=(good*100)+"%"; }));
+  if(v!=null){ const n=c.querySelector(".n"), t0=performance.now()+900; const step=t=>{ const k=Math.max(0,Math.min(1,(t-t0)/1100)); n.textContent="-"+Math.round(v*(1-Math.pow(1-k,3))); if(k<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  const close=()=>{ w.classList.add("out"); setTimeout(()=>{ w.hidden=true; },400); };
+  clearTimeout(landFx._t); landFx._t=setTimeout(close,7000); w.onclick=close;
 }
 function foScore(r){
   const parts=[]; let s=0;
@@ -1761,8 +1811,8 @@ function foFinish(end){
   r.end=end; r.done=Date.now();
   const step=Math.max(1,Math.ceil(r.pts.length/400)); r.pts=r.pts.filter((q,i)=>i%step===0||i===r.pts.length-1);
   r.score=foScore(r); r.id=r.done.toString(36);
-  if(!COPILOT){ const log=foLog(); log.unshift(r); try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,30))); }catch(e){ try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,8))); }catch(_){} } }
-  FO_VIEW=r; foRender(); foShowReport(r);
+  { const log=foLog(); log.unshift(r); try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,30))); }catch(e){ try{ localStorage.setItem(FO_LOG,JSON.stringify(log.slice(0,8))); }catch(_){} } }
+  FO_VIEW=r; try{ localStorage.setItem("atc24-ops-view",r.id); }catch(e){} foRender(); foShowReport(r);
   if(document.body.classList.contains("ops")) toast("Flight complete. Your report is ready.");
   else toast("Flight complete. Open Flight Ops to see your report.");
 }
@@ -1825,7 +1875,7 @@ let FO_LM=null;
 function foLiveDraw(){
   const card=$("opsLiveCard"); if(!card) return;
   const me=TRACK.on?TRACK.me:null;
-  const show=!!(TRACK.on && FO && FO.pts && FO.pts.length && (FO.tOff || FO.phase==="taxi"));
+  const show=!!(TRACK.on && FO && FO.pts && FO.pts.length && FO.tOff);
   card.hidden=!show; { const em=$("eofWrap").querySelector(".eofEmpty"); if(em) em.hidden=show; } if(!show) return;
   const svg=$("opsLiveMap");
   if(!FO_LM){
@@ -1934,7 +1984,7 @@ function setApp(ops){
   h.title= ops? "Switch to Flight Assist" : "Switch to Flight Ops";
   $("appSub").textContent= ops? "Your flights, recorded live from the game, with a report when you land." : "Fill in the plan, check it, then copy it into the game's flight plan.";
   document.title= ops? "Flight Ops · Flight Assist" : "Flight Assist";
-  if(ops){ foRender(); foShowReport(FO_VIEW||foLog()[0]||null); }
+  if(ops){ if(!FO_VIEW){ let id=""; try{ id=localStorage.getItem("atc24-ops-view")||""; }catch(e){} const log=foLog(); FO_VIEW=log.find(x=>x.id===id)||log[0]||null; } foRender(); foShowReport(FO_VIEW); }
 }
 $("appTitle").addEventListener("click",()=>{ location.hash=document.body.classList.contains("ops")?"#plan":"#ops"; });
 $("appTitle").addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); $("appTitle").click(); } });
