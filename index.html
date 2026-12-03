@@ -212,6 +212,13 @@ body.ops .views,body.ops #planView,body.ops #atcView,body.ops #shareBtn,body.ops
 .eof.livecard{max-width:900px}
 .eof.livecard .top{margin-bottom:12px}
 .eof .tag.live::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#38bdf8;margin-right:8px;animation:fopulse 1.4s infinite}
+.eof .box.map{position:relative}
+.eof .box.map svg{touch-action:none;cursor:grab}
+.eof .box.map svg:active{cursor:grabbing}
+.zctl{position:absolute;right:16px;top:34px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zctl button{width:34px;height:34px;border-radius:8px;border:1px solid #26382f;background:rgba(13,21,18,.88);color:#eaf6ef;font:700 1.05rem var(--f-body);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.zctl button:hover{border-color:#34d399}
+.zctl button.fit{font-size:.7rem}
 .eofEmpty{border:2px dashed var(--line);border-radius:14px;padding:40px 20px;text-align:center;color:var(--muted)}
 .eofEmpty b{display:block;color:var(--fg);font-size:1.1rem;margin-bottom:6px}
 h1 .tw{color:#fff}
@@ -1793,6 +1800,27 @@ function foRender(){
   $("opsHistNote").textContent= log.length? "Your last "+Math.min(log.length,30)+" reports are kept on this device." : "No flights yet. Your reports are kept on this device.";
 }
 
+/* zoom and drag for the Flight Ops maps. svg._z.vb is the user's view; null means auto-fit */
+function makeZoomable(svg, box, onChange){
+  svg._z={vb:null};
+  const get=()=>svg.viewBox.baseVal, cur=()=>{ const v=get(); return [v.x,v.y,v.width,v.height]; };
+  const apply=vb=>{ vb[2]=Math.max(60,Math.min(6000,vb[2])); vb[3]=vb[2]*(cur()[3]/cur()[2]); svg._z.vb=vb; svg.setAttribute("viewBox",vb.map(n=>n.toFixed(1)).join(" ")); if(onChange) onChange(); };
+  const toSvg=(cx,cy)=>{ const r=svg.getBoundingClientRect(), v=cur(), sc=Math.max(v[2]/r.width,v[3]/r.height); const ox=(r.width*sc-v[2])/2, oy=(r.height*sc-v[3])/2; return [v[0]-ox+(cx-r.left)*sc, v[1]-oy+(cy-r.top)*sc]; };
+  const zoomAt=(f,cx,cy)=>{ const v=cur(); let px,py; if(cx==null){ px=v[0]+v[2]/2; py=v[1]+v[3]/2; } else [px,py]=toSvg(cx,cy); apply([px-(px-v[0])/f, py-(py-v[1])/f, v[2]/f, v[3]/f]); };
+  svg.addEventListener("wheel",e=>{ e.preventDefault(); zoomAt(e.deltaY<0?1.25:0.8,e.clientX,e.clientY); },{passive:false});
+  const ptr=new Map(); let last=null, pinch=0;
+  svg.addEventListener("pointerdown",e=>{ svg.setPointerCapture(e.pointerId); ptr.set(e.pointerId,[e.clientX,e.clientY]); last=[e.clientX,e.clientY]; if(ptr.size===2){ const [a,b]=[...ptr.values()]; pinch=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
+  svg.addEventListener("pointermove",e=>{ if(!ptr.has(e.pointerId)) return; ptr.set(e.pointerId,[e.clientX,e.clientY]);
+    if(ptr.size===2){ const [a,b]=[...ptr.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch>0) zoomAt(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2); pinch=d; return; }
+    const r=svg.getBoundingClientRect(), v=cur(), sc=Math.max(v[2]/r.width,v[3]/r.height), dx=(e.clientX-last[0])*sc, dy=(e.clientY-last[1])*sc; last=[e.clientX,e.clientY];
+    if(dx||dy) apply([v[0]-dx,v[1]-dy,v[2],v[3]]); });
+  const up=e=>{ ptr.delete(e.pointerId); pinch=0; if(ptr.size===1) last=[...ptr.values()][0]; };
+  svg.addEventListener("pointerup",up); svg.addEventListener("pointercancel",up);
+  const c=document.createElement("div"); c.className="zctl";
+  [["+","Zoom in",()=>zoomAt(1.4)],["−","Zoom out",()=>zoomAt(1/1.4)],["Fit","Fit the whole flight",()=>{ svg._z.vb=null; if(svg._fit) svg.setAttribute("viewBox",svg._fit); if(onChange) onChange(true); }]].forEach(([t,l,f])=>{ const b=document.createElement("button"); b.type="button"; b.textContent=t; b.title=l; b.setAttribute("aria-label",l); if(t==="Fit") b.className="fit"; b.onclick=f; c.append(b); });
+  box.append(c);
+}
+
 let FO_LM=null;
 function foLiveDraw(){
   const card=$("opsLiveCard"); if(!card) return;
@@ -1809,6 +1837,7 @@ function foLiveDraw(){
     const st=el("circle",{fill:"#34d399",stroke:"#0b1310"},svg);
     const pl=el("g",{},svg); el("path",{d:"M0,-15 L2.4,-9 L2.4,-3 L13,4 L13,7 L2.4,3 L2,10 L6,13 L6,15 L0,13.5 L-6,15 L-6,13 L-2,10 L-2.4,3 L-13,7 L-13,4 L-2.4,-3 L-2.4,-9 Z",fill:"#34d399",stroke:"#0b1310","stroke-width":1.2},pl);
     FO_LM={sh,ln,st,pl};
+    makeZoomable(svg, svg.parentNode, ()=>foLiveDraw());
   }
   const pts=FO.pts.map(q=>gameToMap(q[1],q[2])); const cur=me?gameToMap(me.x,me.y):pts[pts.length-1];
   const all=pts.concat([cur]);
@@ -1816,7 +1845,8 @@ function foLiveDraw(){
   let x0=Math.min(...all.map(p=>p[0])), x1=Math.max(...all.map(p=>p[0])), y0=Math.min(...all.map(p=>p[1])), y1=Math.max(...all.map(p=>p[1]));
   const pad=Math.max(120,(x1-x0)*.12,(y1-y0)*.12); x0-=pad; x1+=pad; y0-=pad; y1+=pad;
   let w=x1-x0, h=y1-y0; const ar=1.8; if(w/h<ar){ const nw=h*ar; x0-=(nw-w)/2; w=nw; } else { const nh=w/ar; y0-=(nh-h)/2; h=nh; }
-  svg.setAttribute("viewBox",`${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`);
+  svg._fit=`${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`;
+  if(svg._z && svg._z.vb) w=svg._z.vb[2]; else svg.setAttribute("viewBox",svg._fit);
   const u=w/520, P=pts.concat([cur]).map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
   FO_LM.sh.setAttribute("points",P); FO_LM.sh.setAttribute("stroke-width",5*u);
   FO_LM.ln.setAttribute("points",P); FO_LM.ln.setAttribute("stroke-width",2.6*u);
@@ -1852,7 +1882,9 @@ function foShowReport(r){
   [["Flight time",fmtDur((r.tLand||r.last)-r.tOff)],["Block time",fmtDur(r.last-r.start)],["Distance",r.nm.toFixed(r.nm<10?1:0)+" nm"],
    ["Top altitude",fmtNum(r.maxAlt)+" ft"],["Top speed",fmtNum(r.maxGs)+" kt"],["Touchdown",r.tLand?fmtNum(r.tdGs)+" kt":"—"]].forEach(([k,v])=>{ const d=mk("div","st",null,g4); mk("small",null,k,d); mk("b",null,v,d); });
   const vis=mk("div","vis",null,R);
-  const b1=mk("div","box map",null,vis); mk("small",null,"Flight path",b1); b1.append(foPathSvg(r));
+  const b1=mk("div","box map",null,vis); mk("small",null,"Flight path · scroll or pinch to zoom, drag to move",b1); const ps=foPathSvg(r); b1.append(ps);
+  ps._fit=ps.getAttribute("viewBox"); const w0=+ps._fit.split(" ")[2];
+  makeZoomable(ps,b1,()=>{ const k=(ps._z.vb?ps._z.vb[2]:w0)/w0; ps.querySelectorAll("[data-sw]").forEach(e=>e.setAttribute("stroke-width",(+e.dataset.sw*k).toFixed(2))); ps.querySelectorAll("[data-r]").forEach(e=>e.setAttribute("r",(+e.dataset.r*k).toFixed(2))); });
   const b2=mk("div","box",null,vis); mk("small",null,"Altitude · peak "+fmtNum(r.maxAlt)+" ft",b2); b2.append(foAltSvg(r));
   const ul=mk("ul","chk",null,card); sc.parts.forEach(([k,v,ok,pts])=>{ const li=mk("li",ok?"ok":"no",null,ul); mk("span",null,k,li); mk("b",null,v+" · +"+pts,li); });
   const ft=mk("div","foot",null,card);
@@ -1870,14 +1902,14 @@ function foPathSvg(r){
   const pad=Math.max(60,(x1-x0)*.15,(y1-y0)*.15); x0-=pad; x1+=pad; y0-=pad; y1+=pad;
   let w=x1-x0, h=y1-y0; const ar=1.8; if(w/h<ar){ const nw=h*ar; x0-=(nw-w)/2; w=nw; } else { const nh=w/ar; y0-=(nh-h)/2; h=nh; }
   svg.setAttribute("viewBox",`${x0.toFixed(0)} ${y0.toFixed(0)} ${w.toFixed(0)} ${h.toFixed(0)}`); svg.setAttribute("preserveAspectRatio","xMidYMid slice");
-  el("rect",{x:x0,y:y0,width:w,height:h,fill:"#1d3a5a"},svg);
+  el("rect",{x:-3000,y:-3000,width:8800,height:8800,fill:"#1d3a5a"},svg);
   el("image",{href:MAP_IMG,x:0,y:0,width:2800,height:2800},svg);
   const u=w/520;
-  el("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"#0b1310","stroke-width":5*u,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.6},svg);
-  el("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"#a3e635","stroke-width":2.6*u,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
+  el("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"#0b1310","stroke-width":5*u,"data-sw":5*u,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.6},svg);
+  el("polyline",{points:pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" "),fill:"none",stroke:"#a3e635","stroke-width":2.6*u,"data-sw":2.6*u,"stroke-linejoin":"round","stroke-linecap":"round"},svg);
   const a=pts[0], b=pts[pts.length-1];
-  el("circle",{cx:a[0],cy:a[1],r:5*u,fill:"#34d399",stroke:"#0b1310","stroke-width":1.5*u},svg);
-  el("circle",{cx:b[0],cy:b[1],r:5*u,fill:"#fff",stroke:"#0b1310","stroke-width":1.5*u},svg);
+  el("circle",{cx:a[0],cy:a[1],r:5*u,"data-r":5*u,fill:"#34d399",stroke:"#0b1310","stroke-width":1.5*u,"data-sw":1.5*u},svg);
+  el("circle",{cx:b[0],cy:b[1],r:5*u,"data-r":5*u,fill:"#fff",stroke:"#0b1310","stroke-width":1.5*u,"data-sw":1.5*u},svg);
   return svg;
 }
 function foAltSvg(r){
