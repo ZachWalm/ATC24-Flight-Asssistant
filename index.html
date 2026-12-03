@@ -1291,6 +1291,7 @@ function trackApply(d){
   }
   TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive();
   try{ FO_tick(); }catch(e){ console.warn(e); }
+  try{ standFill(); levelFill(); }catch(e){}
 }
 function setTracking(on){
   if(!on && typeof FO!=="undefined" && FO && FO.phase==="landed"){ try{ foFinish("done"); }catch(e){} }
@@ -1748,18 +1749,51 @@ async function atisLoad(){
 function atisFill(quiet){
   if(typeof COPILOT!=="undefined" && COPILOT) return;
   const D=ATIS[$("dep").value], A=ATIS[$("arr").value]; if(!D && !A) return;
-  const auto=radio.auto||(radio.auto={}); let ch=false;
-  const set=(k,v)=>{ if(!v) return; const cur=radio.f[k]; if(!cur || cur===auto[k]){ if(cur!==v){ radio.f[k]=v; ch=true; } auto[k]=v; } };
+  let ch=false; const set=(k,v)=>{ if(autoField(k,v)) ch=true; };
   if(D){ set("atis",D.letter); set("rwy",D.dep); }
   if(A){ set("atis2",A.letter); set("arwy",A.arr); set("wind2",A.wind); }
   if(!ch) return;
-  saveRadio();
-  const typing=document.activeElement && document.activeElement.closest && document.activeElement.closest("#atcView");
-  if(!$("atcView").hidden && !typing) renderAtc();
-  else if(!quiet && !$("atcView").hidden) toast("New ATIS. It shows when you leave the box you're typing in.");
+  saveRadio(); if(!quiet) toast("ATIS updated.");
 }
 ["dep","arr"].forEach(id=>$(id).addEventListener("change",()=>setTimeout(()=>atisFill(true),0)));
-atisLoad(); setInterval(atisLoad,60000);
+/* put a value into an ATC box without redrawing the page (skips a box you're typing in) */
+function autoField(k,v){
+  if(!v) return false; const auto=radio.auto||(radio.auto={}), cur=radio.f[k];
+  if(cur && cur!==auto[k]) return false;
+  auto[k]=v; if(cur===v) return false;
+  radio.f[k]=v;
+  document.querySelectorAll('#atcSteps input[data-k="'+k+'"]').forEach(e=>{ if(e!==document.activeElement) e.value=v; });
+  try{ refreshVals(); }catch(e){}
+  return true;
+}
+/* flight levels: clearance and climb from your filed cruise level; "passing" from your live altitude */
+let LVL_T=0;
+function levelFill(){
+  if(typeof COPILOT!=="undefined" && COPILOT) return;
+  let ch=false;
+  const lv=$("level").value, ifr=state.rules==="IFR";
+  if(lv){ ch=autoField("cfl", ifr?lv:"")||ch; ch=autoField("clb", ifr?"FL"+lv:lv+" ft")||ch; }
+  const me=TRACK.on?TRACK.me:null;
+  if(me && !me.ground && Date.now()-LVL_T>8000 && (typeof FO==="undefined"||!FO||FO.phase==="air")){
+    const a=Math.round(me.alt/100)*100; if(a>0){ LVL_T=Date.now(); ch=autoField("pass", a>=10000?"FL"+String(Math.round(a/100)).padStart(3,"0"):a.toLocaleString("en-GB")+" ft")||ch; }
+  }
+  if(ch) saveRadio();
+}
+$("level").addEventListener("change",()=>setTimeout(levelFill,0));
+/* stand from live tracking: when you're parked at your departure airport, the nearest stand on its chart */
+function standFill(){
+  if(typeof COPILOT!=="undefined" && COPILOT) return;
+  const me=TRACK.on?TRACK.me:null; if(!me || !me.ground || me.gs>=2) return;
+  if(typeof FO!=="undefined" && FO && FO.tOff) return;
+  const icao=$("dep").value; if(!CAL[icao] || !APT_GAME[icao]) return;
+  if(Math.hypot(me.x-APT_GAME[icao][0],me.y-APT_GAME[icao][1])>7000) return;
+  const m=chartModel(icao); if(!m) return;
+  const q=gameToChart(icao,me.x,me.y); let best=null,bd=1e9,second=1e9;
+  for(const t in m.stands) m.stands[t].forEach(p=>{ const d=Math.hypot(p[0]-q[0],p[1]-q[1]); if(d<bd){ second=Math.min(second,bd); bd=d; best=t; } else if(d<second && t!==best) second=d; });
+  if(!best || bd>65 || second<bd*1.3) return;
+  if(autoField("stand",best)){ saveRadio(); toast("You're at stand "+best+". Filled it in for you."); }
+}
+atisLoad(); setInterval(atisLoad,60000); setTimeout(levelFill,0);
 /* ---- Flight Ops: records the tracked flight and builds an end-of-flight report ---- */
 const FO_KEY="atc24-ops-cur", FO_LOG="atc24-ops-log";
 let FO=null, FO_VIEW=null, FO_LOST=0;
