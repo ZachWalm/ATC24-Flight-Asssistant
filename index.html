@@ -1253,12 +1253,33 @@ let TRACK_DRAW=[];
 try{ const t=JSON.parse(localStorage.getItem("atc24-track")||"{}"); if(t.server) TRACK.server=t.server; if(t.name) TRACK.name=t.name; }catch(e){}
 function trackName(){ return (TRACK.name||$("roblox").value||"").trim(); }
 function saveTrack(){ if(COPILOT) return; try{ localStorage.setItem("atc24-track",JSON.stringify({server:TRACK.server,name:TRACK.name||""})); }catch(e){} }
+/* live data arrives by a stream (keeps working while the tab is in the background, e.g. while you play);
+   polling is only the backup when the stream is quiet */
+function trackStream(on){
+  if(TRACK.es){ try{ TRACK.es.close(); }catch(e){} TRACK.es=null; }
+  if(!on || TRACK.server==="event" || typeof EventSource==="undefined") return;
+  try{
+    const es=new EventSource("https://ws.awdevsoftware.org/sse/acft-data"); TRACK.es=es;
+    es.onmessage=ev=>{ if(!TRACK.on||TRACK.es!==es) return; let d; try{ d=JSON.parse(ev.data); }catch(e){ return; } TRACK.sseT=Date.now(); trackApply(d); };
+  }catch(e){}
+}
 async function trackPoll(){
-  if(!TRACK.on||TRACK.busy) return; TRACK.busy=true;
+  if(!TRACK.on||TRACK.busy) return;
+  if(TRACK.es && TRACK.sseT && Date.now()-TRACK.sseT<5000) return;
+  TRACK.busy=true;
   try{
     const r=await fetch("https://ws.awdevsoftware.org/acft-data"+(TRACK.server==="event"?"/event":""),{cache:"no-store"});
     if(!r.ok) throw new Error("HTTP "+r.status);
-    const d=await r.json(), n=trackName().toLowerCase(), cs=($("callsign").value||"").trim().toLowerCase(), ics=($("incs").value||"").trim().toLowerCase();
+    TRACK.busy=false; trackApply(await r.json()); return;
+  }catch(e){
+    TRACK.me=null; TRACK.err="Can't reach the live data from here. Open the download file (ATC24-Flight-Planner.html) on your computer to use tracking.";
+  }
+  TRACK.busy=false; TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive();
+  try{ FO_tick(); }catch(e){ console.warn(e); }
+}
+function trackApply(d){
+  {
+    const n=trackName().toLowerCase(), cs=($("callsign").value||"").trim().toLowerCase(), ics=($("incs").value||"").trim().toLowerCase();
     let me=null;
     TRACK.all=Object.entries(d||{}).filter(([k,a])=>a&&a.position).map(([k,a])=>({cs:k,x:+a.position.x,y:+a.position.y,hdg:+a.heading||0,alt:Math.round(+a.altitude||0),ground:!!a.isOnGround,type:String(a.aircraftType||"")}));
     for(const [k,a] of Object.entries(d||{})){
@@ -1267,15 +1288,14 @@ async function trackPoll(){
     }
     if(me && TRACK.me && TRACK.me.cs===me.cs){ const dt=(me.t-TRACK.me.t)/1000, dd=Math.hypot(me.x-TRACK.me.x,me.y-TRACK.me.y); if(dt>0.5 && dt<30){ const v=dd/dt; TRACK.sps=TRACK.sps?TRACK.sps*0.7+v*0.3:v; } } else if(!me) TRACK.sps=0;
     TRACK.me=me; TRACK.err= me ? "" : (n ? "Can't see "+n+" in the game right now. Spawn in, then wait a few seconds." : "Add your Roblox name in the flight plan so I can find your plane.");
-  }catch(e){
-    TRACK.me=null; TRACK.err="Can't reach the live data from here. Open the download file (ATC24-Flight-Planner.html) on your computer to use tracking.";
   }
-  TRACK.busy=false; TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive();
+  TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive();
   try{ FO_tick(); }catch(e){ console.warn(e); }
 }
 function setTracking(on){
   if(!on && typeof FO!=="undefined" && FO && FO.phase==="landed"){ try{ foFinish("done"); }catch(e){} }
   TRACK.on=on; clearInterval(TRACK.timer); TRACK.me=null; TRACK.err="";
+  trackStream(on);
   if(on){ TRACK.err="Looking for your plane…"; trackPoll(); TRACK.pace=2500; TRACK.timer=setInterval(trackPoll,2500); }
   TRACK_DRAW.forEach(f=>f()); updateSide(); drawLive(); try{ foRender(); }catch(e){}
 }
@@ -1376,7 +1396,7 @@ function taxiMap(cfg){
   const tmsg=document.createElement("p"); tmsg.className="tmsg";
   tbtn.onclick=()=>setTracking(!TRACK.on);
   tname.oninput=()=>{ tname.value=tname.value.replace(/[^A-Za-z0-9_]/g,""); TRACK.name=tname.value; saveTrack(); };
-  tsrv.onchange=()=>{ TRACK.server=tsrv.value; saveTrack(); if(TRACK.on) trackPoll(); };
+  tsrv.onchange=()=>{ TRACK.server=tsrv.value; saveTrack(); if(TRACK.on){ trackStream(true); TRACK.sseT=0; trackPoll(); } };
   trk.append(tbtn,tname,tsrv,tfol);
   const svg=el("svg",{class:"tsvg",viewBox:`0 0 ${c.w} ${c.h}`,role:"img","aria-label":"Ground chart for "+icao});
   el("image",{href:c.img,x:0,y:0,width:c.w,height:c.h},svg);
@@ -2035,7 +2055,7 @@ function liveApply(m){
   const typing=document.activeElement && document.activeElement.closest && document.activeElement.closest("#atcView,#form");
   load(m.p||{}); radio={f:Object.assign({},m.r||{}),done:Array.isArray(m.d)?m.d.slice():[]};
   const nn=String(m.n||"").replace(/[^A-Za-z0-9_]/g,""); if(nn && nn!==TRACK.name){ TRACK.name=nn; if(TRACK.on) trackPoll(); }
-  if(m.s && m.s!==TRACK.server){ TRACK.server=m.s; if(TRACK.on) trackPoll(); }
+  if(m.s && m.s!==TRACK.server){ TRACK.server=m.s; if(TRACK.on){ trackStream(true); TRACK.sseT=0; trackPoll(); } }
   if(!typing && !$("atcView").hidden) renderAtc();
   if(m.view && !document.body.classList.contains("ops")){ const h=m.view==="atc"?"#atc":"#plan"; if(location.hash!==h && !(h==="#plan"&&location.hash==="")) location.hash=h; }
   updateSide(); drawLive();
