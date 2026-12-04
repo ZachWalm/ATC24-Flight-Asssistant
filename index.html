@@ -1775,7 +1775,7 @@ function levelFill(){
   if(lv){ ch=autoField("cfl", ifr?lv:"")||ch; ch=autoField("clb", ifr?"FL"+lv:lv+" ft")||ch; }
   const me=TRACK.on?TRACK.me:null;
   if(me && !me.ground && Date.now()-LVL_T>8000 && (typeof FO==="undefined"||!FO||FO.phase==="air")){
-    const a=Math.round(me.alt/100)*100; if(a>0){ LVL_T=Date.now(); ch=autoField("pass", a>=10000?"FL"+String(Math.round(a/100)).padStart(3,"0"):a.toLocaleString("en-GB")+" ft")||ch; }
+    const a=Math.round(me.alt/100)*100; if(a>0){ LVL_T=Date.now(); ch=autoField("pass", a>=3000?"FL"+String(Math.round(a/100)).padStart(3,"0"):a.toLocaleString("en-GB")+" ft")||ch; }
   }
   if(ch) saveRadio();
 }
@@ -1824,7 +1824,7 @@ function FO_tick(){
   if(!me.ground){
     if(me.alt>FO.maxAlt) FO.maxAlt=me.alt;
     if(me.gs>FO.maxGs) FO.maxGs=me.gs;
-    if(me.alt<10000 && me.gs>290) FO.fast++;
+    if(me.alt<1000 && me.gs>200) FO.fast++;
   }
   if(FO.phase==="gate"||FO.phase==="taxi"){
     if(!me.ground){ FO.phase="air"; FO.tOff=me.t; if(!FO.dep) FO.dep=foApt(p[1],p[2]); }
@@ -1882,7 +1882,7 @@ function foScore(r){
   const ap= onPlan?20: atApt?(r.plan&&r.plan.arr?8:20):0; s+=ap;
   parts.push(["Arrival", onPlan?"Planned airport": atApt?(r.plan&&r.plan.arr?"Different airport":"At an airport"):"Not at an airport", ap>=20, ap]);
   const done=r.end==="done"; s+=done?15:0; parts.push(["Flight finished",done?"Landed and stopped":"Lost contact",done,done?15:0]);
-  const sp=r.fast<=1?15: r.fast<=4?8:0; s+=sp; parts.push(["Under 10,000 ft",sp===15?"Kept speed sensible":"Too fast low down",sp===15,sp]);
+  const sp=r.fast<=2?15: r.fast<=6?8:0; s+=sp; parts.push(["Under 1,000 ft",sp===15?"Kept under 200 kt":"Over 200 kt low down",sp===15,sp]);
   s=Math.max(0,Math.min(100,s));
   const g= s>=95?"A+": s>=85?"A": s>=70?"B": s>=55?"C": s>=40?"D":"E";
   return {s,g,land:land?land[0]:(r.end==="lost"?"No landing":"Landed"),parts};
